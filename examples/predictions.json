@@ -1,0 +1,62 @@
+{
+  "plate": {
+    "source": 400,
+    "focus": 150,
+    "zones": 9,
+    "frequency": 40,
+    "temperature": 20,
+    "web": 3
+  },
+  "dx_mm": 0.5,
+  "dr_mm": 0.125,
+  "predictions": [
+    {
+      "run": {
+        "source": 400,
+        "frequency": 40,
+        "temperature": 20,
+        "tx": 10,
+        "rx": 10
+      },
+      "peak_mm": 151.2,
+      "width_mm": 8.824938852811252,
+      "near_mm": 130.90722151325068,
+      "far_mm": 176.16724957751276,
+      "depth_mm": 45.26002806426209,
+      "gain_db": 13.232125688087908,
+      "amplitude": 0.0118600108346916
+    },
+    {
+      "run": {
+        "source": 300,
+        "frequency": 40,
+        "temperature": 20,
+        "tx": 10,
+        "rx": 10
+      },
+      "peak_mm": 176.15,
+      "width_mm": 9.930104280431076,
+      "near_mm": 150.61382513378874,
+      "far_mm": 208.91929162771535,
+      "depth_mm": 58.305466493926616,
+      "gain_db": 13.346644265820409,
+      "amplitude": 0.014278773098889853
+    },
+    {
+      "run": {
+        "source": 500,
+        "frequency": 40,
+        "temperature": 20,
+        "tx": 10,
+        "rx": 10
+      },
+      "peak_mm": 138.55,
+      "width_mm": 8.29794463222244,
+      "near_mm": 120.70197958004417,
+      "far_mm": 160.1077648631629,
+      "depth_mm": 39.405785283118746,
+      "gain_db": 13.131777687383908,
+      "amplitude": 0.009908080189954808
+    }
+  ]
+}

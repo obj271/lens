@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>空气超声聚焦实验 · 虚拟扫描</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#132f41;--teal:#006e71;--muted:#526977;--orange:#bf521f;--line:#d2dcdd}
+body{margin:0;background:#f5f7f6;color:var(--ink);font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1090px;margin:auto;padding:26px 35px}
+header,.flex,.tools,.stats,.plots,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:22px}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,32px);letter-spacing:.02em}h2{font-size:17px}
+small,p,.muted{font-size:13px;color:var(--muted)}
+header small{letter-spacing:.14em;color:var(--teal);font-weight:700}
+button,input{cursor:pointer;font:inherit;accent-color:var(--teal)}
+button{border:1px solid #bccacb;color:var(--ink);background:white;padding:6px 14px;border-radius:6px;font-size:14px}
+button[aria-pressed="true"],button:hover,#play{background:var(--teal);border-color:var(--teal);color:white}
+#play{min-width:90px}
+#sources{gap:5px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid #becaca;padding:15px 0;margin:12px 0 18px;gap:14px}
+.stats b{display:block;font-size:clamp(23px,3.9vw,34px);line-height:1.28;font-weight:620;letter-spacing:-.025em}
+.stats span{color:var(--muted);font-size:13px}
+.stats div:first-child b{color:var(--teal)}
+section{border:1px solid var(--line);background:white;padding:16px 22px;border-radius:10px}
+.tabs{justify-content:space-between;margin-bottom:8px}
+#map{cursor:crosshair;height:227px;touch-action:pan-y}
+canvas{display:block;width:100%;height:178px}
+.tools{padding:8px 0 0;gap:12px}
+output{min-width:91px;color:var(--teal);font-weight:bold}
+input{flex:1;min-width:110px}
+.plots{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-top:15px;margin-top:16px;gap:20px}
+.plots>div{min-width:0}
+.legend{gap:21px;justify-content:center;font-size:13px}
+.legend i{display:inline-block;width:21px;border-top:3px solid var(--teal);margin:0 7px 4px 0}
+.legend .hole{border-color:var(--orange)}.legend .half{border-top:2px dashed #627582}
+#desc{margin:15px 0 0}
+@media(max-width:670px){main{padding:16px 12px}.plots{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}section{padding:12px 10px}button{padding:6px 10px}.legend{gap:10px}#map{height:188px}.tools{gap:7px}header{margin-bottom:14px}}
+</style>
+<main>
+<header>
+  <div><small>声学实验　/　数值模拟</small><h1>菲涅耳波带片如何聚焦声波</h1></div>
+  <div><p>声源到板的距离 L</p><div id="sources" class="flex"></div></div>
+</header>
+<p id="params"></p>
+<div class="stats">
+ <div><span>轴上主峰位置 · mm</span><b id="peak"></b></div>
+ <div><span>横向半功率全宽 · mm</span><b id="width"></b></div>
+ <div><span>轴向半功率长度 · mm</span><b id="depth"></b></div>
+ <div><span>主峰处相对圆孔增益 · dB</span><b id="gain"></b></div>
+</div>
+<section>
+ <div class="flex tabs"><h2>纵向声场 <small>　x / mm</small></h2>
+  <div class="flex" id="modes"><button aria-pressed="true">波带片</button><button aria-pressed="false">同口径圆孔</button></div>
+ </div>
+ <canvas id="map" aria-label="纵向声压分布，白线代表当前接收平面"></canvas>
+ <div class="tools"><button id="play">自动扫描</button>
+  <output id="pos"></output><input id="slide" type="range" min="60" max="260" value="151" aria-label="接收面与板的距离，毫米">
+  <button id="home">定位主峰</button>
+ </div>
+ <div class="plots">
+  <div><h2>轴线上声压 <small>　随 z 变化</small></h2><canvas id="axial"></canvas></div>
+  <div><h2>当前接收面 <small id="crosslabel"></small></h2><canvas id="lateral"></canvas></div>
+ </div>
+ <div class="legend"><span><i></i>波带片</span><span><i class="hole"></i>同口径圆孔</span><span><i class="half"></i>主峰的 0.707 倍</span></div>
+</section>
+<p id="desc">单击声场或拖动滑块，观察声束先收窄再展开。每组以该声源距离下波带片的轴上主峰为 1（0 dB），圆孔沿用同一基准。白线按 1 mm 取样，顶部指标由精细扫描计算。所有结果均为模型预测。</p>
+</main>
+<script>
+"use strict";
+const scans=__SCANS__;
+const $=id=>document.getElementById(id), slider=$("slide");
+let current,mode=0,timer=0;
+const colors=[[12,7,39],[55,15,96],[118,31,111],[183,52,89],[235,96,55],[251,166,39],[253,255,167]];
+function rgb(level){
+ const u=Math.max(0,Math.min(1,1+level/35))*5.99999,k=Math.floor(u);
+ return colors[k].map((v,j)=>Math.round(v+(u-k)*(colors[k+1][j]-v)));
+}
+const layer=document.createElement("canvas");layer.width=201;layer.height=161;
+function heatmap(){
+ const g=layer.getContext("2d"),a=g.createImageData(201,161),rows=current.fields[mode];
+ for(let i=0;i<=200;i++)for(let j=0;j<=160;j++){
+  const col=rgb(20*Math.log10(Math.max(rows[i][Math.abs(80-j)],1e-8)));
+  a.data.set([...col,255],4*(i+j*201));
+ }
+ g.putImageData(a,0,0);
+}
+function setup(id){
+ const c=$(id),dpr=Math.min(3,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;
+ c.width=w*dpr;c.height=h*dpr;
+ const g=c.getContext("2d");g.scale(dpr,dpr);g.font='12px system-ui,sans-serif';g.fillStyle='#486072';
+ return [g,w,h];
+}
+function line(g,x,y,X,Y,color="#d5dfe3",dash=[],width=1){
+ g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);
+ g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();g.setLineDash([]);
+}
+function drawMap(i){
+ const [g,w,h]=setup("map"),a=35,b=w-58,t=9,v=h-30,X=j=>a+(b-a)*j/200;
+ g.drawImage(layer,a,t,b-a,v-t);
+ g.textAlign='right';
+ for(let j=0;j<=4;j++)g.fillText(40-j*20,a-6,t+(v-t)*j/4+4);
+ g.textAlign='center';
+ for(let j=0;j<=200;j+=40)g.fillText(j+60,X(j),v+18);
+ g.textAlign='right';g.fillText("z / mm",w-1,v+18);
+ line(g,X(i),t,X(i),v,"#ffffff",[],1.7);
+ for(let j=t;j<v;j++){
+  g.fillStyle="rgb("+rgb(-35*(j-t)/(v-t)).join(",")+")";g.fillRect(b+11,j,10,1);
+ }
+ g.fillStyle='#486072';g.textAlign='left';
+ for(const val of [0,-10,-20,-30,-35])g.fillText(val===0?"0 dB":val,b+25,t-(v-t)*val/35+4);
+}
+function plot(axial,i){
+ const [g,w,h]=setup(axial?"axial":"lateral"),a=35,b=w-18,t=14,v=h-32;
+ const X=j=>a+(b-a)*j/(axial?200:120),Y=p=>v-p*(v-t)/1.05;
+ g.textAlign='right';
+ for(const level of [0,.25,.5,.75,1]){
+  const y=Y(level);line(g,a,y,b,y);g.fillText(level,a-6,y+4);
+ }
+ g.textAlign='center';
+ for(let j=0;j<=(axial?200:120);j+=axial?40:20)g.fillText(axial?j+60:j/2-30,X(j),v+16);
+ g.fillText(axial?"z / mm":"x / mm",(a+b)/2,h-1);
+ line(g,a,Y(Math.SQRT1_2),b,Y(Math.SQRT1_2),"#6f8490",[4,4]);
+ if(axial)line(g,X(i),t,X(i),v,"#193544",[3,3]);
+ current.fields.forEach((p,k)=>{
+  const ys=axial?p.map(row=>row[0]):Array.from({length:121},(_,j)=>p[i][Math.abs(j-60)]);
+  g.beginPath();g.lineWidth=2.5;g.strokeStyle=k?"#bf521f":"#00797c";
+  ys.forEach((val,j)=>g.lineTo(X(j),Y(val)));g.stroke();
+  if(axial){g.fillStyle=g.strokeStyle;g.beginPath();g.arc(X(i),Y(ys[i]),4,0,Math.PI*2);g.fill()}
+ });
+}
+function render(){
+ const z=+slider.value,i=z-60;
+ $("pos").textContent="z = "+z+" mm";
+ $("crosslabel").textContent="　z = "+z+" mm";
+ drawMap(i);plot(true,i);plot(false,i);
+}
+function stop(){clearInterval(timer);timer=0;$("play").textContent="自动扫描"}
+function home(){stop();slider.value=Math.round(current.stats.peak_mm);render()}
+function choose(n){
+ current=scans[n];const s=current.stats,r=current.run;
+ [...$("sources").children].forEach((b,j)=>b.setAttribute("aria-pressed",String(j===n)));
+ for(const k of ["peak","width","depth","gain"])$(k).textContent=s[k+(k==="gain"?"_db":"_mm")].toFixed(k==="peak"?1:2);
+ $("params").textContent="同一块九带菲涅耳透镜　·　"+r.frequency+" kHz　·　"+r.temperature+" °C　·　发射 / 接收有效直径 "+r.tx+" / "+r.rx+" mm";
+ heatmap();home();
+}
+scans.forEach((s,i)=>{const b=document.createElement("button");b.textContent=s.run.source+" mm";b.onclick=()=>choose(i);$("sources").append(b)});
+[...$("modes").children].forEach((b,k)=>b.onclick=()=>{
+ mode=k;[...$("modes").children].forEach((el,j)=>el.setAttribute("aria-pressed",String(j===k)));heatmap();render();
+});
+$("play").onclick=()=>{
+ if(timer){stop();return}
+ slider.value=60;render();$("play").textContent="暂停";
+ timer=setInterval(()=>{slider.value=+slider.value+1;render();if(+slider.value===260)stop()},55);
+};
+$("home").onclick=home;slider.oninput=()=>{stop();render()};
+$("map").onclick=e=>{stop();slider.value=Math.round(60+200*(e.offsetX-35)/($("map").clientWidth-93));render()};
+window.addEventListener("resize",render);choose(0);
+</script>
+</html>
