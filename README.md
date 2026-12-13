@@ -2,7 +2,7 @@
 
 用一块有 17 个通孔的薄板把空气超声聚到板后约 **15 cm**。改变声源距离，测量焦点怎样移动。实验板与同口径圆孔板采用相同驱动、接收器和坐标，便于区分波带聚焦、普通孔径衍射与室内反射。
 
-[实验手册 PDF](docs/plan.pdf) · [可编辑 Word](docs/plan.docx) · [下载离线交互演示](https://github.com/obj271/lens/raw/refs/heads/main/examples/demo.html) · [A4 等比例模板](fabrication/template-A4.pdf) · [空白测量表](docs/measurements.csv)
+[实验手册 PDF](docs/plan.pdf) · [可编辑 Word](docs/plan.docx) · [下载交互演示和全部材料 ZIP](https://github.com/obj271/lens/archive/refs/heads/main.zip) · [A4 等比例模板](fabrication/template-A4.pdf) · [空白测量表](docs/measurements.csv)
 
 ![以相同色标显示波带片与圆孔后的瞬时声压](examples/wave.gif)
 
@@ -10,7 +10,7 @@
 
 ## 先看模拟结果
 
-下载 [仓库压缩包](https://github.com/obj271/lens/archive/refs/heads/main.zip) 并解压，直接用浏览器打开 `examples/demo.html`。选择 300、400 或 500 mm，点击“自动扫描”，或拖动滑块查看不同接收面。切换“同口径圆孔”时两幅图沿用同一色标。GitHub 的文件预览只展示 HTML 源码。
+下载 [仓库压缩包](https://github.com/obj271/lens/archive/refs/heads/main.zip) 并解压，直接用浏览器打开 `examples/demo.html`。选择 300、400 或 500 mm，点击“自动扫描”，或拖动滑块查看不同接收面。切换“同口径圆孔”时两幅图沿用同一色标。若只需演示，可到 [demo.html 文件页](examples/demo.html) 点击右上角的下载按钮，将文件保存为 HTML 后打开。
 
 | 声源距板 L | 轴上主峰 | 横向半功率全宽 | 轴向半功率长度 | 同点相对圆孔增益 |
 |---:|---:|---:|---:|---:|
@@ -19,6 +19,8 @@
 | 500 mm | 138.55 mm | 8.30 mm | 39.41 mm | 13.13 dB |
 
 **以上均为数值预测，尚未进行实物测量。** 同一块板在 20 ℃、40 kHz 下测试，收发有效直径均取 10 mm。增益在波带片主峰坐标处比较。圆孔自身也有衍射峰谷，分别归一化两板或寻找比值的最大点都会影响判断。
+
+![同一块波带片在三种声源距离下的轴向峰位变化，各曲线分别按自身最大值归一化](docs/shift.png)
 
 ![模拟的相对声压场、轴向曲线和焦平面剖面](examples/focus.png)
 
